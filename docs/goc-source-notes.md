@@ -33,6 +33,9 @@ The orbital and plasma items are fictional, limited game mechanics:
   radius sphere around the impact point, and preserves bedrock.
 - Orbital target terminal: placing and right-clicking the terminal stores its
   coordinates as the player's orbital strike destination.
+- Terminal control screen: X/Y/Z coordinates can be adjusted and an orbital
+  strike can be armed or cancelled. Armed strikes detonate after a five-second
+  countdown.
 - Plasma beam: removes blocks along a 36-block line and creates a 10-block
   spherical splash area at impacted targets.
 

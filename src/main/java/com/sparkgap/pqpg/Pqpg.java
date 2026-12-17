@@ -29,14 +29,21 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.inventory.MenuType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.minecraft.world.item.BlockItem;
 
 @Mod(Pqpg.MOD_ID)
@@ -51,6 +58,22 @@ public class Pqpg {
             DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENU_TYPES =
+            DeferredRegister.create(Registries.MENU, MOD_ID);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrbitalTargetBlockEntity>>
+            ORBITAL_TARGET_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("orbital_target_terminal",
+                    () -> BlockEntityType.Builder
+                            .of(OrbitalTargetBlockEntity::new,
+                                    ORBITAL_TARGET_TERMINAL.get())
+                            .build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<OrbitalTargetMenu>>
+            ORBITAL_TARGET_MENU =
+            MENU_TYPES.register("orbital_target_terminal",
+                    () -> IMenuTypeExtension.create(OrbitalTargetMenu::new));
 
     public static final DeferredItem<Item> SERAPH_RAILCASTER =
             ITEMS.register("seraph_railcaster", () -> new GocWeaponItem(
@@ -179,6 +202,11 @@ public class Pqpg {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        MENU_TYPES.register(modEventBus);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            modEventBus.addListener(PqpgClient::registerScreens);
+        }
     }
 
     enum GocEffect {
@@ -188,6 +216,36 @@ public class Pqpg {
     enum GocEquipmentEffect {
         ARMOR, CAMOUFLAGE, INVISIBILITY, FIRE_RESIST, WATER,
         DETECTION, NIGHT_VISION, PANIC, NULL_GRAVITY, SLOW_FALL
+    }
+
+    public static void performOrbitalStrike(Level level, BlockPos targetPos) {
+        Vec3 target = Vec3.atCenterOf(targetPos);
+        level.sendParticles(ParticleTypes.FLASH,
+                target.x, target.y + 1.0, target.z,
+                1, 0.0, 0.0, 0.0, 0.0);
+
+        BlockPos center = targetPos;
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-32, -32, -32),
+                center.offset(32, 32, 32))) {
+            if (pos.distSqr(center) <= 1024.0
+                    && !level.getBlockState(pos).isAir()
+                    && !level.getBlockState(pos).is(Blocks.BEDROCK)) {
+                level.removeBlock(pos, false);
+            }
+        }
+
+        for (LivingEntity entity : level.getEntitiesOfClass(
+                LivingEntity.class,
+                net.minecraft.world.phys.AABB.ofSize(target, 64.0, 64.0, 64.0),
+                LivingEntity::isAlive)) {
+            entity.hurt(level.damageSources().magic(), 24.0F);
+            entity.addEffect(new MobEffectInstance(
+                    MobEffects.MOVEMENT_SLOWDOWN, 160, 3));
+            level.sendParticles(ParticleTypes.EXPLOSION,
+                    entity.getX(), entity.getY() + 1.0, entity.getZ(),
+                    4, 0.4, 0.4, 0.4, 0.02);
+        }
     }
 
     public static class GocEquipmentItem extends Item {
@@ -318,18 +376,36 @@ public class Pqpg {
         }
 
         @Override
+        public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(
+                BlockPos pos, BlockState state) {
+            return new OrbitalTargetBlockEntity(pos, state);
+        }
+
+        @Override
+        public <T extends net.minecraft.world.level.block.entity.BlockEntity>
+        BlockEntityTicker<T> getTicker(
+                Level level, BlockState state,
+                BlockEntityType<T> type) {
+            return level.isClientSide() ? null : (tickLevel, pos, blockState, blockEntity) -> {
+                if (blockEntity instanceof OrbitalTargetBlockEntity terminal) {
+                    terminal.serverTick();
+                }
+            };
+        }
+
+        @Override
         public InteractionResult use(
                 BlockState state, Level level, BlockPos pos,
                 Player player, InteractionHand hand, BlockHitResult hit) {
             if (!level.isClientSide()) {
-                ORBITAL_TARGETS.put(player.getUUID(), pos);
-                player.displayClientMessage(
-                        Component.literal("Orbital target locked: "
-                                + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()),
-                        true);
-                level.sendParticles(ParticleTypes.END_ROD,
-                        pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5,
-                        24, 0.35, 0.35, 0.35, 0.08);
+                if (level.getBlockEntity(pos) instanceof OrbitalTargetBlockEntity blockEntity) {
+                    if (blockEntity.data.get(0) == 0
+                            && blockEntity.data.get(1) == 0
+                            && blockEntity.data.get(2) == 0) {
+                        blockEntity.setTarget(pos.getX(), pos.getY(), pos.getZ());
+                    }
+                    player.openMenu(blockEntity, pos);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide());
         }

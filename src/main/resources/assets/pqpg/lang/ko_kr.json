@@ -27,4 +27,9 @@
   ,"item.pqpg.goc_orbital_strike": "GOC 궤도폭격 제어기"
   ,"item.pqpg.nuclear_plasma_beam": "핵동력 가상 플라즈마 빔"
   ,"block.pqpg.orbital_target_terminal": "오비탈 타겟 터미널"
+  ,"container.pqpg.orbital_target_terminal": "궤도폭격 제어"
+  ,"button.pqpg.orbital.arm": "공격 준비"
+  ,"button.pqpg.orbital.cancel": "취소"
+  ,"status.pqpg.orbital.ready": "준비됨"
+  ,"status.pqpg.orbital.countdown": "%s초 후 타격"
 }
