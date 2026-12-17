@@ -1,0 +1,30 @@
+{
+  "itemGroup.pqpg.goc_arsenal": "GOC 무기고",
+  "item.pqpg.seraph_railcaster": "세라핀 레일캐스터",
+  "item.pqpg.paladin_blade": "팔라딘 양손검",
+  "item.pqpg.thyrsus_spear": "티르수스 충격창",
+  "item.pqpg.nullfire_carbine": "널파이어 카빈",
+  "item.pqpg.reality_anchor": "현실 고정기",
+  "item.pqpg.emanation_suppressor": "에마네이션 억제기",
+  "item.pqpg.malleus_hammer": "말레우스 강타망치",
+  "item.pqpg.sentinel_arc_projector": "센티넬 아크 프로젝터",
+  "item.pqpg.hushcross_bolt_thrower": "허쉬크로스 볼트 발사기",
+  "item.pqpg.thaumiel_containment_gauntlet": "타우미엘 봉쇄장갑",
+  "item.pqpg.decommissioner": "디커미셔너",
+  "item.pqpg.veil_claver": "베일 클리버"
+  ,"item.pqpg.mk7_black_suit": "Mk VII 블랙 수트"
+  ,"item.pqpg.mk4_grey_suit": "Mk IV 그레이 수트"
+  ,"item.pqpg.mk2_white_suit": "Mk II 화이트 수트"
+  ,"item.pqpg.mk3_orange_suit": "Mk III 오렌지 수트 / U-HEC"
+  ,"item.pqpg.mk4_blue_suit": "Mk IV 블루 수트 / SALPES"
+  ,"item.pqpg.veritas": "VERITAS 공명 영상기"
+  ,"item.pqpg.oculus": "OCULUS 복합 시력 강화 시스템"
+  ,"item.pqpg.banshee": "밴쉬 인지위해 발생기"
+  ,"item.pqpg.roomsweeper": "룸스위퍼 전방향 분산 장치"
+  ,"item.pqpg.firestorm": "화이어스톰 대인향 폭발 장치"
+  ,"item.pqpg.inertial_nullifier": "관성 무효화기"
+  ,  "item.pqpg.ram_air_parachute": "충격 산소부 낙하산"
+  ,"item.pqpg.goc_orbital_strike": "GOC 궤도폭격 제어기"
+  ,"item.pqpg.nuclear_plasma_beam": "핵동력 가상 플라즈마 빔"
+  ,"block.pqpg.orbital_target_terminal": "오비탈 타겟 터미널"
+}

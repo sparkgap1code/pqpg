@@ -1,0 +1,30 @@
+{
+  "itemGroup.pqpg.goc_arsenal": "GOC Arsenal",
+  "item.pqpg.seraph_railcaster": "Seraph Railcaster",
+  "item.pqpg.paladin_blade": "Paladin Blade",
+  "item.pqpg.thyrsus_spear": "Thyrsus Shock Spear",
+  "item.pqpg.nullfire_carbine": "Nullfire Carbine",
+  "item.pqpg.reality_anchor": "Reality Anchor",
+  "item.pqpg.emanation_suppressor": "Emanation Suppressor",
+  "item.pqpg.malleus_hammer": "Malleus Hammer",
+  "item.pqpg.sentinel_arc_projector": "Sentinel Arc Projector",
+  "item.pqpg.hushcross_bolt_thrower": "Hushcross Bolt Thrower",
+  "item.pqpg.thaumiel_containment_gauntlet": "Thaumiel Containment Gauntlet",
+  "item.pqpg.decommissioner": "Decommissioner",
+  "item.pqpg.veil_claver": "Veil Claver"
+  ,"item.pqpg.mk7_black_suit": "Mk VII Black Suit"
+  ,"item.pqpg.mk4_grey_suit": "Mk IV Grey Suit"
+  ,"item.pqpg.mk2_white_suit": "Mk II White Suit"
+  ,"item.pqpg.mk3_orange_suit": "Mk III Orange Suit / U-HEC"
+  ,"item.pqpg.mk4_blue_suit": "Mk IV Blue Suit / SALPES"
+  ,"item.pqpg.veritas": "VERITAS Resonance Imager"
+  ,"item.pqpg.oculus": "OCULUS Vision System"
+  ,"item.pqpg.banshee": "BANSHEE Cognitohazard Generator"
+  ,"item.pqpg.roomsweeper": "ROOMSWEEPER Directional Dispersal Device"
+  ,"item.pqpg.firestorm": "FIRESTORM Antipersonnel Directional Explosive"
+  ,"item.pqpg.inertial_nullifier": "Inertial Nullifier"
+  ,  "item.pqpg.ram_air_parachute": "Ram-Air Parachute"
+  ,"item.pqpg.goc_orbital_strike": "GOC Orbital Strike Controller"
+  ,"item.pqpg.nuclear_plasma_beam": "Nuclear-Core Plasma Beam"
+  ,"block.pqpg.orbital_target_terminal": "Orbital Target Terminal"
+}
