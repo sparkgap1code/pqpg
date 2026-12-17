@@ -29,10 +29,12 @@ The following public SCP Wiki texts were used as the basis for names and functio
 
 The orbital and plasma items are fictional, limited game mechanics:
 
-- Orbital strike: 48-block targeting range, removes blocks in a 5-block
-  sphere around the impact point, and preserves bedrock.
-- Plasma beam: removes blocks along a 36-block line and damages entities
-  caught in the beam.
+- Orbital strike: 48-block targeting range, removes blocks in a 32-block
+  radius sphere around the impact point, and preserves bedrock.
+- Orbital target terminal: placing and right-clicking the terminal stores its
+  coordinates as the player's orbital strike destination.
+- Plasma beam: removes blocks along a 36-block line and creates a 10-block
+  spherical splash area at impacted targets.
 
 ## Implementation policy
 

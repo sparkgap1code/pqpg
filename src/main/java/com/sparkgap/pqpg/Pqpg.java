@@ -1,6 +1,9 @@
 package com.sparkgap.pqpg;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,6 +22,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -26,13 +36,19 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.minecraft.world.item.BlockItem;
 
 @Mod(Pqpg.MOD_ID)
 public class Pqpg {
     public static final String MOD_ID = "pqpg";
+    public static final Map<UUID, BlockPos> ORBITAL_TARGETS =
+            new ConcurrentHashMap<>();
 
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(MOD_ID);
+    public static final DeferredRegister.Blocks BLOCKS =
+            DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
@@ -112,6 +128,16 @@ public class Pqpg {
             ITEMS.register("goc_orbital_strike", () -> new OrbitalStrikeItem());
     public static final DeferredItem<Item> PLASMA_BEAM =
             ITEMS.register("nuclear_plasma_beam", () -> new PlasmaBeamItem());
+    public static final DeferredBlock<Block> ORBITAL_TARGET_TERMINAL =
+            BLOCKS.register("orbital_target_terminal",
+                    () -> new OrbitalTargetTerminalBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.METAL)
+                                    .strength(3.5F)
+                                    .requiresCorrectToolForDrops()));
+    public static final DeferredItem<BlockItem> ORBITAL_TARGET_TERMINAL_ITEM =
+            ITEMS.registerSimpleBlockItem("orbital_target_terminal",
+                    ORBITAL_TARGET_TERMINAL);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GOC_TAB =
             CREATIVE_TABS.register("goc_arsenal", () -> CreativeModeTab.builder()
@@ -145,10 +171,12 @@ public class Pqpg {
                         output.accept(RAM_AIR_PARACHUTE.get());
                         output.accept(ORBITAL_STRIKE.get());
                         output.accept(PLASMA_BEAM.get());
+                        output.accept(ORBITAL_TARGET_TERMINAL_ITEM.get());
                     })
                     .build());
 
     public Pqpg(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
     }
@@ -284,6 +312,29 @@ public class Pqpg {
         }
     }
 
+    public static class OrbitalTargetTerminalBlock extends Block {
+        public OrbitalTargetTerminalBlock(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResult use(
+                BlockState state, Level level, BlockPos pos,
+                Player player, InteractionHand hand, BlockHitResult hit) {
+            if (!level.isClientSide()) {
+                ORBITAL_TARGETS.put(player.getUUID(), pos);
+                player.displayClientMessage(
+                        Component.literal("Orbital target locked: "
+                                + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()),
+                        true);
+                level.sendParticles(ParticleTypes.END_ROD,
+                        pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5,
+                        24, 0.35, 0.35, 0.35, 0.08);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
+    }
+
     public static class OrbitalStrikeItem extends Item {
         public OrbitalStrikeItem() {
             super(new Properties().stacksTo(1).durability(128));
@@ -300,12 +351,18 @@ public class Pqpg {
             if (!level.isClientSide()) {
                 Vec3 eye = player.getEyePosition();
                 Vec3 end = eye.add(player.getViewVector(1.0F).scale(48.0));
-                HitResult hit = level.clip(new ClipContext(
-                        eye, end,
-                        ClipContext.Block.COLLIDER,
-                        ClipContext.Fluid.NONE,
-                        player));
-                Vec3 target = hit.getLocation();
+                BlockPos lockedTarget = ORBITAL_TARGETS.get(player.getUUID());
+                Vec3 target;
+                if (lockedTarget != null) {
+                    target = Vec3.atCenterOf(lockedTarget);
+                } else {
+                    HitResult hit = level.clip(new ClipContext(
+                            eye, end,
+                            ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE,
+                            player));
+                    target = hit.getLocation();
+                }
 
                 level.sendParticles(ParticleTypes.FLASH,
                         target.x, target.y + 1.0, target.z,
@@ -313,9 +370,9 @@ public class Pqpg {
 
                 BlockPos center = BlockPos.containing(target);
                 for (BlockPos pos : BlockPos.betweenClosed(
-                        center.offset(-5, -3, -5),
-                        center.offset(5, 3, 5))) {
-                    if (pos.distSqr(center) <= 25.0
+                        center.offset(-32, -32, -32),
+                        center.offset(32, 32, 32))) {
+                    if (pos.distSqr(center) <= 1024.0
                             && !level.getBlockState(pos).isAir()
                             && !level.getBlockState(pos).is(Blocks.BEDROCK)) {
                         level.removeBlock(pos, false);
@@ -324,7 +381,7 @@ public class Pqpg {
 
                 for (LivingEntity entity : level.getEntitiesOfClass(
                         LivingEntity.class,
-                        net.minecraft.world.phys.AABB.ofSize(target, 14.0, 14.0, 14.0),
+                        net.minecraft.world.phys.AABB.ofSize(target, 64.0, 64.0, 64.0),
                         entity -> entity != player && entity.isAlive())) {
                     entity.hurt(level.damageSources().magic(), 24.0F);
                     entity.addEffect(new MobEffectInstance(
@@ -386,6 +443,32 @@ public class Pqpg {
                     entity.setSecondsOnFire(6);
                     entity.addEffect(new MobEffectInstance(
                             MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+
+                    BlockPos beamCenter = entity.blockPosition();
+                    level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
+                            entity.getX(), entity.getY() + 1.0, entity.getZ(),
+                            2, 0.0, 0.0, 0.0, 0.0);
+
+                    for (BlockPos pos : BlockPos.betweenClosed(
+                            beamCenter.offset(-10, -6, -10),
+                            beamCenter.offset(10, 6, 10))) {
+                        if (pos.distSqr(beamCenter) <= 100.0
+                                && !level.getBlockState(pos).isAir()
+                                && !level.getBlockState(pos).is(Blocks.BEDROCK)) {
+                            level.removeBlock(pos, false);
+                        }
+                    }
+
+                    for (LivingEntity splashTarget : level.getEntitiesOfClass(
+                            LivingEntity.class,
+                            net.minecraft.world.phys.AABB.ofSize(
+                                    entity.position(), 24.0, 24.0, 24.0),
+                            target -> target != player
+                                    && target != entity
+                                    && target.isAlive())) {
+                        splashTarget.hurt(level.damageSources().magic(), 10.0F);
+                        splashTarget.setSecondsOnFire(3);
+                    }
                 }
 
                 stack.hurtAndBreak(1, player, player.getEquipmentSlotForItem(stack));
