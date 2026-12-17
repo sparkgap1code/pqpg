@@ -23,5 +23,7 @@
   ,"item.pqpg.roomsweeper": "ROOMSWEEPER Directional Dispersal Device"
   ,"item.pqpg.firestorm": "FIRESTORM Antipersonnel Directional Explosive"
   ,"item.pqpg.inertial_nullifier": "Inertial Nullifier"
-  ,"item.pqpg.ram_air_parachute": "Ram-Air Parachute"
+  ,  "item.pqpg.ram_air_parachute": "Ram-Air Parachute"
+  ,"item.pqpg.goc_orbital_strike": "GOC Orbital Strike Controller"
+  ,"item.pqpg.nuclear_plasma_beam": "Nuclear-Core Plasma Beam"
 }

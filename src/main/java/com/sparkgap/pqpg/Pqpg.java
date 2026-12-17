@@ -2,6 +2,7 @@ package com.sparkgap.pqpg;
 
 import java.util.List;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,10 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -103,6 +108,10 @@ public class Pqpg {
     public static final DeferredItem<Item> RAM_AIR_PARACHUTE =
             ITEMS.register("ram_air_parachute", () -> new GocEquipmentItem(
                     GocEquipmentEffect.SLOW_FALL));
+    public static final DeferredItem<Item> ORBITAL_STRIKE =
+            ITEMS.register("goc_orbital_strike", () -> new OrbitalStrikeItem());
+    public static final DeferredItem<Item> PLASMA_BEAM =
+            ITEMS.register("nuclear_plasma_beam", () -> new PlasmaBeamItem());
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GOC_TAB =
             CREATIVE_TABS.register("goc_arsenal", () -> CreativeModeTab.builder()
@@ -134,6 +143,8 @@ public class Pqpg {
                         output.accept(FIRESTORM.get());
                         output.accept(INERTIAL_NULLIFIER.get());
                         output.accept(RAM_AIR_PARACHUTE.get());
+                        output.accept(ORBITAL_STRIKE.get());
+                        output.accept(PLASMA_BEAM.get());
                     })
                     .build());
 
@@ -270,6 +281,118 @@ public class Pqpg {
                 case BOLT -> target.addEffect(new MobEffectInstance(
                         MobEffects.GLOWING, 60, 0));
             }
+        }
+    }
+
+    public static class OrbitalStrikeItem extends Item {
+        public OrbitalStrikeItem() {
+            super(new Properties().stacksTo(1).durability(128));
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(
+                Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(stack)) {
+                return InteractionResultHolder.pass(stack);
+            }
+
+            if (!level.isClientSide()) {
+                Vec3 eye = player.getEyePosition();
+                Vec3 end = eye.add(player.getViewVector(1.0F).scale(48.0));
+                HitResult hit = level.clip(new ClipContext(
+                        eye, end,
+                        ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,
+                        player));
+                Vec3 target = hit.getLocation();
+
+                level.sendParticles(ParticleTypes.FLASH,
+                        target.x, target.y + 1.0, target.z,
+                        1, 0.0, 0.0, 0.0, 0.0);
+
+                BlockPos center = BlockPos.containing(target);
+                for (BlockPos pos : BlockPos.betweenClosed(
+                        center.offset(-5, -3, -5),
+                        center.offset(5, 3, 5))) {
+                    if (pos.distSqr(center) <= 25.0
+                            && !level.getBlockState(pos).isAir()
+                            && !level.getBlockState(pos).is(Blocks.BEDROCK)) {
+                        level.removeBlock(pos, false);
+                    }
+                }
+
+                for (LivingEntity entity : level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        net.minecraft.world.phys.AABB.ofSize(target, 14.0, 14.0, 14.0),
+                        entity -> entity != player && entity.isAlive())) {
+                    entity.hurt(level.damageSources().magic(), 24.0F);
+                    entity.addEffect(new MobEffectInstance(
+                            MobEffects.MOVEMENT_SLOWDOWN, 160, 3));
+                    level.sendParticles(ParticleTypes.EXPLOSION,
+                            entity.getX(), entity.getY() + 1.0, entity.getZ(),
+                            4, 0.4, 0.4, 0.4, 0.02);
+                }
+
+                stack.hurtAndBreak(1, player, player.getEquipmentSlotForItem(stack));
+            }
+
+            player.getCooldowns().addCooldown(stack, 400);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+    }
+
+    public static class PlasmaBeamItem extends Item {
+        public PlasmaBeamItem() {
+            super(new Properties().stacksTo(1).durability(256));
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(
+                Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player.getCooldowns().isOnCooldown(stack)) {
+                return InteractionResultHolder.pass(stack);
+            }
+
+            if (!level.isClientSide()) {
+                Vec3 start = player.getEyePosition();
+                Vec3 direction = player.getViewVector(1.0F).normalize();
+
+                java.util.Set<LivingEntity> hitEntities = new java.util.HashSet<>();
+                for (double distance = 1.0; distance <= 36.0; distance += 0.5) {
+                    Vec3 point = start.add(direction.scale(distance));
+
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            point.x, point.y, point.z,
+                            1, 0.03, 0.03, 0.03, 0.0);
+
+                    BlockPos pos = BlockPos.containing(point);
+                    if (!level.getBlockState(pos).isAir()
+                            && !level.getBlockState(pos).is(Blocks.BEDROCK)) {
+                        level.removeBlock(pos, false);
+                    }
+
+                    for (LivingEntity entity : level.getEntitiesOfClass(
+                            LivingEntity.class,
+                            net.minecraft.world.phys.AABB.ofSize(point, 1.5, 1.5, 1.5),
+                            entity -> entity != player && entity.isAlive())) {
+                        hitEntities.add(entity);
+                    }
+                }
+
+                for (LivingEntity entity : hitEntities) {
+                    entity.hurt(level.damageSources().magic(), 18.0F);
+                    entity.setSecondsOnFire(6);
+                    entity.addEffect(new MobEffectInstance(
+                            MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+                }
+
+                stack.hurtAndBreak(1, player, player.getEquipmentSlotForItem(stack));
+            }
+
+            player.getCooldowns().addCooldown(stack, 240);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
     }
 }

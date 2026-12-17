@@ -22,6 +22,17 @@ The following public SCP Wiki texts were used as the basis for names and functio
 - Firestorm U-HEC directional explosive
 - Inertial Nullifier
 - Ram-Air Parachute
+- GOC orbital strike controller (fictional)
+- Nuclear-core plasma beam (fictional)
+
+## Destructive effects
+
+The orbital and plasma items are fictional, limited game mechanics:
+
+- Orbital strike: 48-block targeting range, removes blocks in a 5-block
+  sphere around the impact point, and preserves bedrock.
+- Plasma beam: removes blocks along a 36-block line and damages entities
+  caught in the beam.
 
 ## Implementation policy
 
