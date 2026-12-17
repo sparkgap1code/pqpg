@@ -27,4 +27,9 @@
   ,"item.pqpg.goc_orbital_strike": "GOC Orbital Strike Controller"
   ,"item.pqpg.nuclear_plasma_beam": "Nuclear-Core Plasma Beam"
   ,"block.pqpg.orbital_target_terminal": "Orbital Target Terminal"
+  ,"container.pqpg.orbital_target_terminal": "Orbital Target Control"
+  ,"button.pqpg.orbital.arm": "Arm Strike"
+  ,"button.pqpg.orbital.cancel": "Cancel"
+  ,"status.pqpg.orbital.ready": "Ready"
+  ,"status.pqpg.orbital.countdown": "Impact in %s s"
 }
